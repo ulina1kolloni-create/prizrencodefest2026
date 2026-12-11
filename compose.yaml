@@ -1,0 +1,78 @@
+services:
+  app:
+    build:
+      context: .
+    ports:
+      - "127.0.0.1:${COUNSEL_HTTP_PORT:-8196}:80"
+    environment:
+      COUNSEL_DB_HOST: db
+      COUNSEL_DB_PORT: "3306"
+      COUNSEL_DB_NAME: counsel_php
+      COUNSEL_DB_USERNAME: counsel
+      COUNSEL_DB_PASSWORD: ${COUNSEL_DB_PASSWORD:?Set COUNSEL_DB_PASSWORD in docker.env}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      GROQ_TIMEOUT: ${GROQ_TIMEOUT:-90}
+      COUNSEL_MAIL_USERNAME: ${COUNSEL_MAIL_USERNAME:-}
+      COUNSEL_MAIL_PASSWORD: ${COUNSEL_MAIL_PASSWORD:-}
+      COUNSEL_MAIL_TO: ${COUNSEL_MAIL_TO:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - private_uploads:/var/www/storage/private
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: counsel_php
+      MYSQL_USER: counsel
+      MYSQL_PASSWORD: ${COUNSEL_DB_PASSWORD:?Set COUNSEL_DB_PASSWORD in docker.env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in docker.env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  import:
+    image: mysql:8.4
+    profiles: ["tools"]
+    environment:
+      MYSQL_DATABASE: counsel_php
+      MYSQL_USER: counsel
+      MYSQL_PASSWORD: ${COUNSEL_DB_PASSWORD:?Set COUNSEL_DB_PASSWORD in docker.env}
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/scripts/import.sh"]
+    volumes:
+      - ./docker/import.sh:/scripts/import.sh:ro
+      - ./database/schema.sql:/schema/schema.sql:ro
+      - ./docker-transfer:/transfer:ro
+      - private_uploads:/destination
+
+  backup:
+    image: mysql:8.4
+    profiles: ["tools"]
+    environment:
+      MYSQL_DATABASE: counsel_php
+      MYSQL_USER: counsel
+      MYSQL_PASSWORD: ${COUNSEL_DB_PASSWORD:?Set COUNSEL_DB_PASSWORD in docker.env}
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/scripts/backup.sh"]
+    volumes:
+      - ./docker/backup.sh:/scripts/backup.sh:ro
+      - ./docker-transfer:/transfer
+      - private_uploads:/source:ro
+
+volumes:
+  mysql_data:
+  private_uploads:

@@ -1,0 +1,12 @@
+{
+    "name": "counsel/plain-php",
+    "description": "Standalone PHP implementation of Counsel",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "symfony/mailer": "^7.4"
+    }
+}

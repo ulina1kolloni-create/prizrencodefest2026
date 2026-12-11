@@ -1,0 +1,10 @@
+/vendor/
+/database/*.sql
+!/database/schema.sql
+.env
+.env.*
+!.env.example
+/config.local.php
+/storage/
+/docker.env
+/docker-transfer/

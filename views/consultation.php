@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/layout-start.php';
+?>
+<section class="page-hero compact-page-hero"><div class="container"><a class="back-link" href="<?= e(url('/lawyers/'.rawurlencode($lawyer['slug']))) ?>">← <?= e(t('ui.back_to_profile', ['name' => $lawyer['name']])) ?></a><p class="eyebrow"><?= e(t('ui.request_private_step')) ?></p><h1><?= e(t('ui.request_consultation')) ?><em>.</em></h1><p><?= e(t('ui.request_message_shared', ['name' => $lawyer['name']])) ?></p><p><?= e(t('ui.booking_confirmation_explainer')) ?></p></div></section>
+<section class="section"><div class="container narrow-container"><form class="form-card wide-form" method="POST" action="<?= e(url('/lawyers/'.rawurlencode($lawyer['slug']).'/consultation')) ?>"><input type="hidden" name="_token" value="<?= e($_SESSION['csrf']) ?>">
+    <div class="request-lawyer-summary"><img src="<?= e($lawyer['photo_url'] ?: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=240&q=80') ?>" alt="<?= e(t('ui.portrait_of', ['name' => $lawyer['name']])) ?>"><div><span class="lawyer-specialty"><?= e(specialtyLabel($lawyer['specialization'])) ?></span><strong><?= e($lawyer['name']) ?></strong><span><?= e($lawyer['city']) ?></span></div></div>
+    <label class="field-label" for="appointment_at"><?= e(t('ui.preferred_appointment_time')) ?></label><input class="form-control" id="appointment_at" name="appointment_at" type="datetime-local" min="<?= e((new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('+1 minute')->format('Y-m-d\TH:i')) ?>" value="<?= e($old['appointment_at'] ?? '') ?>" required><?php if (isset($errors['appointment_at'])): ?><p class="field-error"><?= e($errors['appointment_at']) ?></p><?php endif; ?>
+    <?php if ($lawyerAvailability !== []): ?><p class="form-footnote"><?= e(t('availability.booking_hint')) ?> <?= e(t('availability.timezone_notice')) ?></p><?php endif; ?>
+    <label class="field-label" for="message"><?= e(t('ui.tell_lawyer')) ?></label><textarea class="form-control textarea-control" id="message" name="message" rows="7" minlength="20" maxlength="5000" required><?= e($old['message'] ?? '') ?></textarea><?php if (isset($errors['message'])): ?><p class="field-error"><?= e($errors['message']) ?></p><?php endif; ?>
+    <p class="form-footnote"><?= e(t('ui.sensitive_details_warning')) ?> <?= e(t('ui.booking_confirmation_explainer')) ?></p><button class="button button-dark" type="submit"><?= e(t('ui.send_consultation_request')) ?> <span aria-hidden="true">→</span></button>
+</form></div></section>
+<?php require __DIR__.'/layout-end.php'; ?>
